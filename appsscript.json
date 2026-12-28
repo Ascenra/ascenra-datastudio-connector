@@ -1,0 +1,23 @@
+{
+  "timeZone": "Europe/Paris",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/script.external_request"
+  ],
+  "dataStudio": {
+    "name": "Ascenra Custom API",
+    "company": "Ascenra Group",
+    "companyUrl": "https://ascenrads.com",
+    "logoUrl": "https://ascenra.github.io/ascenra-datastudio-connector/logo-40.png",
+    "addonUrl": "https://ascenra.github.io/ascenra-datastudio-connector/",
+    "addOnUrl": "https://ascenra.github.io/ascenra-datastudio-connector/",
+    "supportUrl": "https://ascenra.github.io/ascenra-datastudio-connector/support.html",
+    "description": "Ascenra Custom API connects Data Studio to sample Ascenra rows or a public HTTPS JSON endpoint. Choose a source, optionally add a row path and API key, and the connector builds the field list from the returned rows.",
+    "shortDescription": "Connect sample Ascenra data or a custom HTTPS JSON API.",
+    "privacyPolicyUrl": "https://ascenrads.com/legal/privacy",
+    "termsOfServiceUrl": "https://ascenrads.com/legal/terms-of-service",
+    "authType": ["NONE"],
+    "feeType": ["FREE"]
+  }
+}
