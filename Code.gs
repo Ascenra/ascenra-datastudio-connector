@@ -14,18 +14,19 @@ function getConfig() {
   var config = cc.getConfig();
   config.newInfo()
     .setId("intro")
-    .setText("Use Sample Ascenra data to build a report immediately, or connect a public HTTPS JSON API. An API key is optional.");
+    .setText("Use Sample Ascenra data, connect the Ascenra Controller feed, or read a public HTTPS JSON API. An API key is optional.");
   config.newSelectSingle()
     .setId("source")
     .setName("Source")
-    .setHelpText("Sample data works without a URL. Custom JSON fetches the URL you enter.")
+    .setHelpText("Sample data works without a URL. Controller reads the live Ascenra feed. Custom JSON fetches the URL you enter.")
     .addOption(config.newOptionBuilder().setLabel("Sample Ascenra data").setValue("sample"))
+    .addOption(config.newOptionBuilder().setLabel("Ascenra Controller").setValue("controller"))
     .addOption(config.newOptionBuilder().setLabel("Custom HTTPS JSON").setValue("json"));
   config.newTextInput()
     .setId("dataUrl")
     .setName("HTTPS JSON URL")
-    .setHelpText("Required for Custom HTTPS JSON. You can use {startDate} and {endDate} in the URL.")
-    .setPlaceholder("https://api.example.com/report")
+    .setHelpText("Required for Custom HTTPS JSON. Controller uses the Ascenra feed URL if this is empty.")
+    .setPlaceholder("https://teal-buffalo-332550.hostingersite.com/api/datastudio/feed")
     .setAllowOverride(true);
   config.newTextInput()
     .setId("rowsPath")
@@ -109,7 +110,8 @@ function toFields_(schema) {
     if (field.name === "conversion_rate") typeName = "PERCENT";
     builder.setId(field.name).setName(field.label || field.name).setType(types[typeName] || types.TEXT);
     if (metric) {
-      builder.setAggregation(field.name === "conversion_rate" ? cc.AggregationType.AVG : cc.AggregationType.SUM);
+      var avgField = field.name === "conversion_rate" || field.name === "roas" || field.name === "aov" || field.name === "cpa";
+      builder.setAggregation(avgField ? cc.AggregationType.AVG : cc.AggregationType.SUM);
     }
   });
   return fields;
@@ -118,12 +120,23 @@ function toFields_(schema) {
 function fetchRows_(request) {
   var config = (request && request.configParams) || {};
   var source = config.source || "sample";
-  if (source !== "json") {
+  if (source !== "json" && source !== "controller") {
     return AscenraConnector.normalizeRows(AscenraConnector.sampleRows(), true);
   }
 
+  var dataUrl = config.dataUrl;
+  if (source === "controller" && !String(dataUrl || "").trim()) {
+    dataUrl = "https://teal-buffalo-332550.hostingersite.com/api/datastudio/feed";
+  }
+  if (source === "controller") {
+    config.rowsPath = config.rowsPath || "rows";
+    if (!config.authMode || config.authMode === "none") {
+      config.authMode = "query";
+      config.authName = config.authName || "key";
+    }
+  }
   var url = AscenraConnector.applyUrlTokens(
-    AscenraConnector.assertHttpsUrl(config.dataUrl),
+    AscenraConnector.assertHttpsUrl(dataUrl),
     request && request.dateRange
   );
   var cacheSeconds = Number(config.cacheSeconds || 300);
