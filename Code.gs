@@ -89,8 +89,7 @@ function getData(request) {
     var filtered = AscenraConnector.applyFilters(ranged, schema, request.dimensionsFilters);
     var names = (request.fields || []).map(function (field) { return field.name; });
     var response = AscenraConnector.buildResponse(filtered.rows, schema, names);
-    var fields = toFields_(schema);
-    response.schema = names.length ? fields.forIds(names).build() : fields.build();
+    response.schema = fieldsForNames_(schema, names).build();
     response.filtersApplied = filtered.filtersApplied;
     console.log("getData rows=" + response.rows.length);
     return response;
@@ -108,6 +107,9 @@ function toFields_(schema) {
     var builder = metric ? fields.newMetric() : fields.newDimension();
     var typeName = field.dataType === "STRING" ? "TEXT" : field.dataType;
     if (field.name === "conversion_rate") typeName = "PERCENT";
+    if (field.name === "revenue" || field.name === "spend" || field.name === "aov" || field.name === "cpa") {
+      typeName = types.CURRENCY_EUR ? "CURRENCY_EUR" : typeName;
+    }
     builder.setId(field.name).setName(field.label || field.name).setType(types[typeName] || types.TEXT);
     if (metric) {
       var avgField = field.name === "conversion_rate" || field.name === "roas" || field.name === "aov" || field.name === "cpa";
@@ -115,6 +117,15 @@ function toFields_(schema) {
     }
   });
   return fields;
+}
+
+function fieldsForNames_(schema, names) {
+  var byName = {};
+  schema.forEach(function (field) { byName[field.name] = field; });
+  var ordered = names && names.length
+    ? names.map(function (name) { return byName[name]; }).filter(Boolean)
+    : schema;
+  return toFields_(ordered);
 }
 
 function fetchRows_(request) {
@@ -160,7 +171,7 @@ function fetchRows_(request) {
   } catch (error) {
     throw AscenraConnector.userError("The API did not return JSON.");
   }
-  var flatten = config.flattenNested !== false && config.flattenNested !== "false";
+  var flatten = source === "controller" ? false : (config.flattenNested !== false && config.flattenNested !== "false");
   var rows = AscenraConnector.normalizeRows(
     AscenraConnector.extractRows(payload, config.rowsPath),
     flatten
