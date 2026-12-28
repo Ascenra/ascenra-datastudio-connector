@@ -24,6 +24,18 @@ This is a Community Connector. Data Studio installs it from a Deployment ID. The
 
 The JSON must be an array of objects, or an object containing `rows`, `data`, `items`, `results`, or `records`. Nested objects can be flattened. An API key is optional.
 
+## AI Insights element
+
+Data Studio can embed the Controller AI page:
+
+`https://ascenra.github.io/ascenra-datastudio-connector/insight.html?key=YOUR_DATASTUDIO_KEY`
+
+That page calls the public Controller. FreeLLM routes, Gemini, and Groq stay on the Controller. The Data Studio report does not hold those model keys.
+
+Controller fallback page:
+
+`https://teal-buffalo-332550.hostingersite.com/datastudio?key=YOUR_DATASTUDIO_KEY`
+
 Use the Head Deployment ID only while testing. For a stable install, create a versioned deployment and use that Deployment ID.
 
 ## What this connector does
