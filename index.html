@@ -11,15 +11,17 @@
 </head>
 <body>
   <h1>Ascenra Custom API</h1>
-  <p>This community connector lets Data Studio read rows from a public HTTPS JSON API.</p>
-  <p>When you connect it, you enter:</p>
+  <p>This community connector lets Data Studio use sample Ascenra rows, the Ascenra Controller feed, or a public HTTPS JSON API.</p>
+  <p>When you connect it, you can:</p>
   <ul>
-    <li>An API key, stored as the connector credential and sent as a Bearer token</li>
-    <li>The HTTPS JSON URL</li>
-    <li>An optional row path, such as <code>data.rows</code></li>
+    <li>Choose Sample Ascenra data and connect immediately</li>
+    <li>Choose Ascenra Controller and enter the Data Studio key</li>
+    <li>Choose Custom HTTPS JSON and enter the URL</li>
+    <li>Optionally set a row path, such as <code>data.rows</code></li>
+    <li>Optionally send an API key as a Bearer token, custom header, or query parameter</li>
   </ul>
-  <p>The connector requests that URL and returns the rows to your Data Studio data source. It does not read Looker Studio reports.</p>
-  <p>The JSON must be an array of objects, or an object that contains <code>rows</code>, <code>data</code>, or <code>items</code>.</p>
+  <p>The sample and Controller sources include date, brand, channel, market, sessions, orders, revenue, spend, conversion rate, ROAS, AOV, and CPA. Nested JSON objects can be flattened into fields.</p>
+  <p>The AI Insights element is <a href="insight.html">insight.html</a>. Embed that HTTPS page in Data Studio and pass the Controller key in the URL.</p>
   <p>
     <a href="https://ascenrads.com/legal/privacy">Privacy Policy</a>
     ·
