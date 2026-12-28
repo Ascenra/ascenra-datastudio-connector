@@ -8,26 +8,54 @@
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Georgia, serif; background: #141414; color: #f3efe6; }
-    main { padding: 16px; }
-    h1 { margin: 0 0 6px; font-size: 22px; color: #e4c37a; }
+    main { padding: 16px 18px 20px; }
+    header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    h1 { margin: 0 0 4px; font-size: 22px; color: #e4c37a; }
+    h2 { margin: 16px 0 8px; font-size: 15px; color: #e4c37a; font-weight: normal; }
     p, li { line-height: 1.45; }
     .muted { color: #b7b1a4; font-size: 13px; }
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
     .kpi { background: #1e1e1e; border: 1px solid #3a3428; padding: 10px; }
     .kpi b { display: block; font-size: 20px; color: #fff; }
+    .row { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #2c281f; }
+    th { color: #b7b1a4; font-weight: normal; }
     button { background: #c6a15b; color: #141414; border: 0; padding: 8px 12px; font: inherit; cursor: pointer; }
+    button.ghost { background: transparent; color: #e4c37a; border: 1px solid #3a3428; }
     textarea { width: 100%; min-height: 56px; margin: 8px 0; background: #1e1e1e; color: #f3efe6; border: 1px solid #3a3428; padding: 8px; }
     .card { background: #1e1e1e; border: 1px solid #3a3428; padding: 12px; margin-top: 10px; }
-    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 820px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Ascenra AI Insights</h1>
-    <p class="muted" id="status">Connecting to the Controller…</p>
+    <header>
+      <div>
+        <h1>Ascenra AI Insights</h1>
+        <p class="muted" id="status">Connecting to the Controller…</p>
+      </div>
+      <button class="ghost" id="refresh" type="button">Refresh</button>
+    </header>
     <div class="kpis" id="kpis"></div>
+    <div class="row">
+      <div>
+        <h2>Brands</h2>
+        <div class="card" id="brands">Loading brand ranking…</div>
+      </div>
+      <div>
+        <h2>Channels and markets</h2>
+        <div class="card" id="splits">Loading channel and market split…</div>
+      </div>
+    </div>
     <textarea id="question" placeholder="Ask the Controller AI about this report"></textarea>
-    <button id="ask" type="button">Ask AI</button>
+    <div class="actions">
+      <button id="ask" type="button">Ask AI</button>
+    </div>
     <div class="card" id="insight">Insights will appear here.</div>
   </main>
   <script>
@@ -36,9 +64,19 @@
     const key = params.get('key') || '';
     const statusEl = document.getElementById('status');
     const kpisEl = document.getElementById('kpis');
+    const brandsEl = document.getElementById('brands');
+    const splitsEl = document.getElementById('splits');
     const insightEl = document.getElementById('insight');
 
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
     function money(n) { return '€' + Number(n || 0).toFixed(0); }
+    function pct(n) { return (Number(n || 0) * 100).toFixed(2) + '%'; }
 
     function renderSummary(summary) {
       const t = summary.totals || {};
@@ -46,16 +84,36 @@
         ['Sessions', Number(t.sessions || 0).toLocaleString('en-GB')],
         ['Orders', Number(t.orders || 0).toLocaleString('en-GB')],
         ['Revenue', money(t.revenue)],
-        ['ROAS', Number(t.roas || 0).toFixed(2)]
+        ['Spend', money(t.spend)],
+        ['ROAS', Number(t.roas || 0).toFixed(2)],
+        ['AOV', money(t.aov)],
+        ['CPA', money(t.cpa)],
+        ['Conversion', pct(t.conversion_rate)]
       ].map(([label, value]) => '<div class="kpi"><span class="muted">' + label + '</span><b>' + value + '</b></div>').join('');
+
+      const brands = summary.brands || [];
+      brandsEl.innerHTML = brands.length
+        ? '<table><thead><tr><th>Brand</th><th>Revenue</th><th>ROAS</th><th>AOV</th><th>Conv.</th></tr></thead><tbody>'
+          + brands.map((item) => '<tr><td>' + esc(item.brand) + '</td><td>' + money(item.revenue) + '</td><td>'
+            + Number(item.roas || 0).toFixed(2) + '</td><td>' + money(item.aov) + '</td><td>' + pct(item.conversion_rate) + '</td></tr>').join('')
+          + '</tbody></table>'
+        : 'No brand rows.';
+
+      const channels = summary.channels || [];
+      const markets = summary.markets || [];
+      splitsEl.innerHTML = '<table><thead><tr><th>Channel</th><th>Revenue</th><th>ROAS</th></tr></thead><tbody>'
+        + (channels.length ? channels.map((item) => '<tr><td>' + esc(item.channel) + '</td><td>' + money(item.revenue) + '</td><td>' + Number(item.roas || 0).toFixed(2) + '</td></tr>').join('') : '<tr><td colspan="3">No channel rows.</td></tr>')
+        + '</tbody></table><table style="margin-top:10px"><thead><tr><th>Market</th><th>Revenue</th><th>ROAS</th></tr></thead><tbody>'
+        + (markets.length ? markets.map((item) => '<tr><td>' + esc(item.market) + '</td><td>' + money(item.revenue) + '</td><td>' + Number(item.roas || 0).toFixed(2) + '</td></tr>').join('') : '<tr><td colspan="3">No market rows.</td></tr>')
+        + '</tbody></table>';
     }
 
     function renderInsight(insight) {
-      const bullets = (insight.bullets || []).map((item) => '<li>' + item + '</li>').join('');
-      const risks = (insight.risks || []).map((item) => '<li>' + item + '</li>').join('');
-      const next = (insight.next_actions || []).map((item) => '<li>' + item + '</li>').join('');
-      insightEl.innerHTML = '<strong>' + (insight.headline || 'Insight') + '</strong>'
-        + (insight.provider ? '<p class="muted">Model: ' + insight.provider + (insight.model ? ' / ' + insight.model : '') + '</p>' : '')
+      const bullets = (insight.bullets || []).map((item) => '<li>' + esc(item) + '</li>').join('');
+      const risks = (insight.risks || []).map((item) => '<li>' + esc(item) + '</li>').join('');
+      const next = (insight.next_actions || []).map((item) => '<li>' + esc(item) + '</li>').join('');
+      insightEl.innerHTML = '<strong>' + esc(insight.headline || 'Insight') + '</strong>'
+        + (insight.provider ? '<p class="muted">Model: ' + esc(insight.provider) + (insight.model ? ' / ' + esc(insight.model) : '') + '</p>' : '')
         + (bullets ? '<ul>' + bullets + '</ul>' : '')
         + (risks ? '<p class="muted">Risks</p><ul>' + risks + '</ul>' : '')
         + (next ? '<p class="muted">Next actions</p><ul>' + next + '</ul>' : '');
@@ -68,7 +126,7 @@
       if (!response.ok) throw new Error(data.error || 'Feed failed');
       renderSummary(data.summary || { totals: {} });
       const snap = data.snapshot || {};
-      statusEl.textContent = 'Controller connected. Posts ' + (snap.posts || 0) + ', domains ' + (snap.domains || 0) + '.';
+      statusEl.textContent = 'Controller connected. Posts ' + (snap.posts || 0) + ', domains ' + (snap.domains || 0) + '. FreeLLM and Controller models stay on the server.';
       return data;
     }
 
@@ -85,11 +143,19 @@
       renderInsight(data.insight || {});
     }
 
+    async function refresh() {
+      await loadFeed();
+      await ask();
+    }
+
     document.getElementById('ask').addEventListener('click', () => ask().catch((error) => {
       insightEl.textContent = error.message;
     }));
+    document.getElementById('refresh').addEventListener('click', () => refresh().catch((error) => {
+      statusEl.textContent = error.message;
+    }));
 
-    loadFeed().then(() => ask()).catch((error) => {
+    refresh().catch((error) => {
       statusEl.textContent = error.message + ' Add the Controller key to this element URL.';
     });
   </script>
