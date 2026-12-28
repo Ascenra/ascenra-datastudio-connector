@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascenra AI Insights</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, serif; background: #141414; color: #f3efe6; }
+    main { padding: 16px; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #e4c37a; }
+    p, li { line-height: 1.45; }
+    .muted { color: #b7b1a4; font-size: 13px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+    .kpi { background: #1e1e1e; border: 1px solid #3a3428; padding: 10px; }
+    .kpi b { display: block; font-size: 20px; color: #fff; }
+    button { background: #c6a15b; color: #141414; border: 0; padding: 8px 12px; font: inherit; cursor: pointer; }
+    textarea { width: 100%; min-height: 56px; margin: 8px 0; background: #1e1e1e; color: #f3efe6; border: 1px solid #3a3428; padding: 8px; }
+    .card { background: #1e1e1e; border: 1px solid #3a3428; padding: 12px; margin-top: 10px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ascenra AI Insights</h1>
+    <p class="muted" id="status">Connecting to the Controller…</p>
+    <div class="kpis" id="kpis"></div>
+    <textarea id="question" placeholder="Ask the Controller AI about this report"></textarea>
+    <button id="ask" type="button">Ask AI</button>
+    <div class="card" id="insight">Insights will appear here.</div>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const controller = (params.get('controller') || 'https://teal-buffalo-332550.hostingersite.com').replace(/\/+$/, '');
+    const key = params.get('key') || '';
+    const statusEl = document.getElementById('status');
+    const kpisEl = document.getElementById('kpis');
+    const insightEl = document.getElementById('insight');
+
+    function money(n) { return '€' + Number(n || 0).toFixed(0); }
+
+    function renderSummary(summary) {
+      const t = summary.totals || {};
+      kpisEl.innerHTML = [
+        ['Sessions', Number(t.sessions || 0).toLocaleString('en-GB')],
+        ['Orders', Number(t.orders || 0).toLocaleString('en-GB')],
+        ['Revenue', money(t.revenue)],
+        ['ROAS', Number(t.roas || 0).toFixed(2)]
+      ].map(([label, value]) => '<div class="kpi"><span class="muted">' + label + '</span><b>' + value + '</b></div>').join('');
+    }
+
+    function renderInsight(insight) {
+      const bullets = (insight.bullets || []).map((item) => '<li>' + item + '</li>').join('');
+      const risks = (insight.risks || []).map((item) => '<li>' + item + '</li>').join('');
+      const next = (insight.next_actions || []).map((item) => '<li>' + item + '</li>').join('');
+      insightEl.innerHTML = '<strong>' + (insight.headline || 'Insight') + '</strong>'
+        + (insight.provider ? '<p class="muted">Model: ' + insight.provider + (insight.model ? ' / ' + insight.model : '') + '</p>' : '')
+        + (bullets ? '<ul>' + bullets + '</ul>' : '')
+        + (risks ? '<p class="muted">Risks</p><ul>' + risks + '</ul>' : '')
+        + (next ? '<p class="muted">Next actions</p><ul>' + next + '</ul>' : '');
+    }
+
+    async function loadFeed() {
+      const url = controller + '/api/datastudio/feed?key=' + encodeURIComponent(key);
+      const response = await fetch(url);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Feed failed');
+      renderSummary(data.summary || { totals: {} });
+      const snap = data.snapshot || {};
+      statusEl.textContent = 'Controller connected. Posts ' + (snap.posts || 0) + ', domains ' + (snap.domains || 0) + '.';
+      return data;
+    }
+
+    async function ask() {
+      insightEl.textContent = 'Asking the Controller AI…';
+      const response = await fetch(controller + '/api/datastudio/insight?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: document.getElementById('question').value })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Insight failed');
+      if (data.summary) renderSummary(data.summary);
+      renderInsight(data.insight || {});
+    }
+
+    document.getElementById('ask').addEventListener('click', () => ask().catch((error) => {
+      insightEl.textContent = error.message;
+    }));
+
+    loadFeed().then(() => ask()).catch((error) => {
+      statusEl.textContent = error.message + ' Add the Controller key to this element URL.';
+    });
+  </script>
+</body>
+</html>
