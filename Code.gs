@@ -106,8 +106,11 @@ function toFields_(schema) {
     var metric = field.semantics && field.semantics.conceptType === "METRIC";
     var builder = metric ? fields.newMetric() : fields.newDimension();
     var typeName = field.dataType === "STRING" ? "TEXT" : field.dataType;
+    if (field.name === "conversion_rate") typeName = "PERCENT";
     builder.setId(field.name).setName(field.label || field.name).setType(types[typeName] || types.TEXT);
-    if (metric) builder.setAggregation(cc.AggregationType.SUM);
+    if (metric) {
+      builder.setAggregation(field.name === "conversion_rate" ? cc.AggregationType.AVG : cc.AggregationType.SUM);
+    }
   });
   return fields;
 }
