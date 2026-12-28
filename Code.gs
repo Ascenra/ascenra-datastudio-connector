@@ -72,7 +72,9 @@ function getConfig() {
 function getSchema(request) {
   try {
     var rows = fetchRows_(request);
-    return { schema: AscenraConnector.inferSchema(rows).map(publicField_) };
+    var schema = AscenraConnector.inferSchema(rows);
+    console.log("getSchema rows=" + rows.length + " fields=" + schema.length);
+    return { schema: toFields_(schema).build() };
   } catch (error) {
     throwUserError_(error);
   }
@@ -86,11 +88,28 @@ function getData(request) {
     var filtered = AscenraConnector.applyFilters(ranged, schema, request.dimensionsFilters);
     var names = (request.fields || []).map(function (field) { return field.name; });
     var response = AscenraConnector.buildResponse(filtered.rows, schema, names);
+    var fields = toFields_(schema);
+    response.schema = names.length ? fields.forIds(names).build() : fields.build();
     response.filtersApplied = filtered.filtersApplied;
+    console.log("getData rows=" + response.rows.length);
     return response;
   } catch (error) {
     throwUserError_(error);
   }
+}
+
+function toFields_(schema) {
+  var cc = DataStudioApp.createCommunityConnector();
+  var fields = cc.getFields();
+  var types = cc.FieldType;
+  schema.forEach(function (field) {
+    var metric = field.semantics && field.semantics.conceptType === "METRIC";
+    var builder = metric ? fields.newMetric() : fields.newDimension();
+    var typeName = field.dataType === "STRING" ? "TEXT" : field.dataType;
+    builder.setId(field.name).setName(field.label || field.name).setType(types[typeName] || types.TEXT);
+    if (metric) builder.setAggregation(cc.AggregationType.SUM);
+  });
+  return fields;
 }
 
 function fetchRows_(request) {
@@ -185,15 +204,6 @@ function cacheKey_(url, config) {
     var value = (byte < 0 ? byte + 256 : byte).toString(16);
     return value.length === 1 ? "0" + value : value;
   }).join("");
-}
-
-function publicField_(field) {
-  return {
-    name: field.name,
-    label: field.label,
-    dataType: field.dataType,
-    semantics: field.semantics
-  };
 }
 
 function throwUserError_(error) {
