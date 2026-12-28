@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascenra Custom API for Data Studio</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1b1b1b; line-height: 1.5; }
+    a { color: #8a6a2f; }
+  </style>
+</head>
+<body>
+  <h1>Ascenra Custom API</h1>
+  <p>This community connector lets Data Studio read rows from a public HTTPS JSON API.</p>
+  <p>When you connect it, you enter:</p>
+  <ul>
+    <li>An API key, stored as the connector credential and sent as a Bearer token</li>
+    <li>The HTTPS JSON URL</li>
+    <li>An optional row path, such as <code>data.rows</code></li>
+  </ul>
+  <p>The connector requests that URL and returns the rows to your Data Studio data source. It does not read Looker Studio reports.</p>
+  <p>The JSON must be an array of objects, or an object that contains <code>rows</code>, <code>data</code>, or <code>items</code>.</p>
+  <p>
+    <a href="https://ascenrads.com/legal/privacy">Privacy Policy</a>
+    ·
+    <a href="https://ascenrads.com/legal/terms-of-service">Terms of Service</a>
+    ·
+    <a href="support.html">Support</a>
+  </p>
+</body>
+</html>
